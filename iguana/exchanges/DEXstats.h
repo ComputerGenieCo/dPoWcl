@@ -190,14 +190,6 @@ void stats_priceupdate(int32_t datenum,int32_t hour,int32_t seconds,uint32_t tim
     }
 }
 
-double _pairaved(double valA,double valB)
-{
-    if ( valA != 0. && valB != 0. )
-        return((valA + valB) / 2.);
-    else if ( valA != 0. ) return(valA);
-    else return(valB);
-}
-
 double calc_loganswer(double pastlogprice,double futurelogprice)
 {
     if ( fabs(pastlogprice) < .0000001 || fabs(futurelogprice) < .0000001 )
@@ -387,157 +379,6 @@ uint32_t pixel_blend(uint32_t pixel,uint32_t color)//,int32_t groupsize)
     return(color);
 }
 
-void init_forex_colors(uint32_t *forex_colors)
-{
-    int32_t i;
-    forex_colors[0] = 0x00ff00;
-    forex_colors[1] = 0x0033ff;
-    forex_colors[2] = 0xff0000;
-    forex_colors[3] = 0x00ffff;
-    forex_colors[4] = 0xffff00;
-    forex_colors[5] = 0xff00ff;
-    forex_colors[6] = 0xffffff;
-    forex_colors[7] = 0xff8800;
-    forex_colors[8] = 0xff88ff;
-    for (i=9; i<16; i++)
-        forex_colors[i] = pixel_blend(forex_colors[i-8],0xffffff);
-}
-
-int32_t is_primary_color(register uint32_t color)
-{
-    static uint32_t forex_colors[16];
-    register int32_t i;
-    if ( forex_colors[0] == 0 )
-        init_forex_colors(forex_colors);
-    for (i=0; i<8; i++)
-        if ( color == forex_colors[i] )
-            return(1);
-    return(0);
-}
-
-void disp_yval(register int32_t color,register float yval,register uint32_t *bitmap,register int32_t x,register int32_t rowwidth,register int32_t height)
-{
-    register int32_t y;
-    if ( forex_colors[0] == 0 )
-        init_forex_colors(forex_colors);
-    x += LEFTMARGIN;
-    if ( x < 0 || x >= rowwidth )
-        return;
-    //y = conv_yval_to_y(yval,height/Display_scale) * Display_scale;
-    y = conv_yval_to_y(yval * Display_scale,height);
-    if ( 1 && is_primary_color(color) != 0 )
-    {
-        bitmap[y*rowwidth + x] = color;
-        //printf("(%d, %d) <- %x, ",x,y,color);
-        return;
-    }
-    //if ( pixelwt(color) > pixelwt(bitmap[y*rowwidth + x]) )
-    bitmap[y*rowwidth + x] = pixel_blend(bitmap[y*rowwidth + x],color);
-    return;
-    //if ( is_primary_color(color) != 0 || (is_primary_color(bitmap[y*rowwidth+x]) == 0 && pixelwt(color) > pixelwt(bitmap[y*rowwidth + x])) )
-    //	bitmap[y*rowwidth + x] = color;
-}
-
-void disp_yvalsum(register int32_t color,register float yval,register uint32_t *bitmap,register int32_t x,register int32_t rowwidth,register int32_t height)
-{
-    int32_t y,red,green,blue,dispcolor;
-    x += LEFTMARGIN;
-    if ( x < 0 || x >= rowwidth )
-        return;
-    y = conv_yval_to_y(yval * Display_scale,height);
-    red = (color>>16) & 0xff;
-    green = (color>>8) & 0xff;
-    blue = color & 0xff;
-    dispcolor = bitmap[y*rowwidth + x];
-    red += (dispcolor>>16) & 0xff;
-    green += (dispcolor>>8) & 0xff;
-    blue += dispcolor & 0xff;
-    bitmap[y*rowwidth + x] = pixel_ratios(red,green,blue);
-}
-
-void disp_dot(register float radius,register int32_t color,register float yval,register uint32_t *bitmap,register int32_t x,register int32_t rowwidth,register int32_t height)
-{
-    register float i,j,sq,val;
-    if ( radius > 1 )
-    {
-        sq = radius * radius;
-        for (i=-radius; i<=radius; i++)
-        {
-            for (j=-radius; j<=radius; j++)
-            {
-                val = ((j*j + i*i) / sq);
-                if ( val <= 1. )
-                {
-                    val = 1. - val;
-                    disp_yval(scale_color(color,(100 * val * val * val * val)),yval+j,bitmap,x+i,rowwidth,height);
-                }
-            }
-        }
-    }
-    else disp_yval(color,yval,bitmap,x,rowwidth,height);
-}
-
-void horizline(int32_t calclogflag,int32_t rowwidth,int32_t height,uint32_t *bitmap,double rawprice,double ave)
-{
-    int32_t x;
-    double yval;
-    if ( calclogflag != 0 )
-        yval = _calc_pricey(log(rawprice),log(ave));
-    else yval = _calc_pricey(rawprice,ave);
-    for (x=0; x<rowwidth; x++)
-        disp_yval(0x888888,yval,bitmap,x,rowwidth,height);
-}
-
-void rescale_floats(float *line,int32_t width,double scale)
-{
-    int32_t i;
-    for (i=0; i<width; i++)
-        line[i] *= scale;
-}
-
-void rescale_doubles(double *line,int32_t width,double scale)
-{
-    int32_t i;
-    for (i=0; i<width; i++)
-        line[i] *= scale;
-}
-
-double _output_line(int32_t calclogflag,double ave,double *output,double *buf,int32_t n,int32_t color,uint32_t *bitmap,int32_t rowwidth,int32_t height)
-{
-    int32_t x,nonz = 0;
-    double yval,val,aveabs = 0.;
-    if ( ave == 0. )
-        return(0.);
-    if ( calclogflag != 0 )
-        ave = log(ave);
-    for (x=0; x<n; x++)
-    {
-        if ( (val= buf[x]) != 0. )
-        {
-            //if ( calclogflag != 0 )
-            {
-                val = log(buf[x]);
-                if ( ave != 1. )
-                    yval = _calc_pricey(val,ave);
-                else yval = val;
-            } //else yval = (val / ave) * height / 3;
-            //printf("(%f -> %f) ",val,yval);
-            if ( fabs(yval) > .0000000001 )
-            {
-                aveabs += fabs(yval);
-                nonz++;
-                if ( color != 0 )
-                    disp_yval(color,yval,bitmap,x,rowwidth,height);
-            }
-        } else yval = 0.;
-        output[x] = yval;
-    }
-    if ( nonz != 0 )
-        aveabs /= nonz;
-    return(aveabs);
-    //
-    //printf("ave %f rowwidth.%d\n",ave,rowwidth);
-}
 
 double stats_splineval(struct stats_spline *spline,uint32_t timestamp,int32_t lookahead)
 {
@@ -733,27 +574,6 @@ int32_t stats_genspline(double output[2048],double slopes[2048],struct stats_spl
     return(spline->num);
 }
 
-void output_line(int32_t calclogflag,double ave,double *buf,int32_t n,int32_t color,uint32_t *bitmap,int32_t rowwidth,int32_t height)
-{
-    double src[1024],dest[1024]; int32_t i;
-    memset(src,0,sizeof(src));
-    memset(dest,0,sizeof(dest));
-    if ( (1) )
-    {
-        for (i=0; i<1024; i++)
-            src[1023-i] = dest[1023-i] = buf[i];
-        smooth1024(dest,src,3);
-        for (i=0; i<1024; i++)
-            src[1023-i] = dest[i];
-    }
-    else
-    {
-        for (i=0; i<1024; i++)
-            src[i] = buf[i];
-    }
-    _output_line(calclogflag,ave,buf,src,1024,color,bitmap,rowwidth,height);
-}
-
 void stats_updatedisp(struct DEXstats_disp *disp,double price,double volume)
 {
     if ( price > SMALLVAL && volume > SMALLVAL )
@@ -793,46 +613,9 @@ void stats_dispprices(struct DEXstats_disp *prices,int32_t leftdatenum,int32_t n
     }
 }
 
-#include "../../crypto777/jpeg/jinclude.h"
-#include "../../crypto777/jpeg/jpeglib.h"
-#include "../../crypto777/jpeg/jerror.h"
-
-void gen_jpegfile(char *fname,int32_t quality,uint8_t *bitmap,int32_t width,int32_t height)
-{
-    struct jpeg_compress_struct cinfo;
-    struct jpeg_error_mgr jerr;
-    FILE * outfile;		/* target file */
-    JSAMPROW row_pointer[1];	/* pointer to JSAMPLE row[s] */
-    int row_stride;		/* physical row width in image buffer */
-    cinfo.err = jpeg_std_error(&jerr);
-    jpeg_create_compress(&cinfo);
-    if ( (outfile= fopen(fname,"wb")) == NULL)
-    {
-        fprintf(stderr, "can't open %s\n", fname);
-        return;
-    }
-    jpeg_stdio_dest(&cinfo, outfile);
-    cinfo.image_width = width; 	/* image width and height, in pixels */
-    cinfo.image_height = height;
-    cinfo.input_components = 3;		/* # of color components per pixel */
-    cinfo.in_color_space = JCS_RGB; 	/* colorspace of input image */
-    jpeg_set_defaults(&cinfo);
-    jpeg_set_quality(&cinfo, quality, TRUE /* limit to baseline-JPEG values */);
-    jpeg_start_compress(&cinfo, TRUE);
-    row_stride = width * 3;	/* JSAMPLEs per row in image_buffer */
-    while (cinfo.next_scanline < cinfo.image_height)
-    {
-        row_pointer[0] = &bitmap[cinfo.next_scanline * row_stride];
-        (void) jpeg_write_scanlines(&cinfo, row_pointer, 1);
-    }
-    jpeg_finish_compress(&cinfo);
-    fclose(outfile);
-    jpeg_destroy_compress(&cinfo);
-}
-
 char *stats_prices(char *symbol,char *dest,struct DEXstats_disp *prices,int32_t leftdatenum,int32_t numdates)
 {
-    int32_t i,j,n; struct DEXstats_priceinfo *pp; uint32_t *utc32,tmp,timestamp,lefttimestamp,righttimestamp; double *splinevals,total; char fname[1024]; cJSON *retjson,*array,*item;
+    int32_t i,j,n; struct DEXstats_priceinfo *pp; uint32_t *utc32,tmp,timestamp,lefttimestamp,righttimestamp; double *splinevals,total; cJSON *retjson,*array,*item;
     timestamp = (uint32_t)time(NULL);
     if ( Num_priceinfos >= sizeof(Prices)/sizeof(*Prices) )
         return(0);
@@ -899,25 +682,6 @@ char *stats_prices(char *symbol,char *dest,struct DEXstats_disp *prices,int32_t 
         if ( i != 2048 )
             i++;
         sum /= i;
-        uint32_t val,height = 400,*bitmap = calloc(sizeof(*bitmap),height * numdates*24);
-        uint8_t red,green,blue,*tmpptr,*bytemap = calloc(sizeof(*bytemap),3 * height * numdates*24);
-        horizline(1,numdates*24,height,bitmap,sum,sum);
-        output_line(1,sum,output,i,0x00ff00,bitmap,numdates*24,height);
-        tmpptr = bytemap;
-        for (j=0; j<height*numdates*24; j++)
-        {
-            val = bitmap[j];
-            red = val & 0xff;
-            green = (val >> 8) & 0xff;
-            blue = (val >> 16) & 0xff;
-            *tmpptr++ = red;
-            *tmpptr++ = green;
-            *tmpptr++ = blue;
-        }
-        sprintf(fname,"%s/bitmaps/%s_%s.jpg",STATS_DESTDIR,symbol,dest), OS_portable_path(fname);
-        gen_jpegfile(fname,100,bytemap,numdates*24,height);
-        free(bitmap), free(bytemap);
-        jaddstr(retjson,"bitmap",fname);
         jadd(retjson,"hourly",array);
         jaddnum(retjson,"average",sum);
     }
@@ -935,22 +699,6 @@ char *stats_JSON(void *ctx,int32_t fastflag,char *myipaddr,int32_t mypubsock,cJS
         return(clonestr("{\"error\":\"need method in request\"}"));
     if ( (agent= jstr(argjson,"agent")) == 0 )
         agent = "stats";
-    if ( strcmp(method,"bitmap") == 0 )
-    {
-        if ( (endtimestamp= juint(argjson,"endtimestamp")) == 0 )
-            endtimestamp = (uint32_t)time(NULL);
-        if ( (source= jstr(argjson,"source")) == 0 )
-            source = "KMD";
-        if ( (dest= jstr(argjson,"dest")) == 0 )
-            dest = "USD";
-        if ( (numdates= jint(argjson,"numdates")) <= 0 || numdates > 1024/24 )
-            numdates = 1024/24;
-        leftdatenum = OS_conv_unixtime(&T,&seconds,endtimestamp - numdates*24*3600);
-        printf("(%s/%s) endtimestamp.%u: leftdatenum.%d\n",source,dest,endtimestamp,leftdatenum);
-        memset(prices,0,sizeof(prices));
-        if ( (retstr= stats_prices(source,dest,prices,leftdatenum,numdates+1)) != 0 )
-            return(retstr);
-    }
     return(clonestr(jprint(argjson,0)));
 }
 #endif

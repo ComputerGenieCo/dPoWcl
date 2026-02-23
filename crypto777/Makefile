@@ -1,18 +1,17 @@
 CC=gcc
 CFLAGS=-DLIQUIDITY_PROVIDER=1 -O2 -I/usr/lib/x86_64-linux-gnu/curl
 
-all: jpeg/libjpeg.a libcrypto777.a
+all: libcrypto777.a
 
 clean:
 	$(RM) *.o
 	$(RM) libcrypto777.a
-	$(MAKE) -C jpeg clean
 
 
 %.o:%.c
 	$(CC) $(CFLAGS) -c -o $@ $^
 
-libcrypto777.a: jpeg/libjpeg.a \
+libcrypto777.a: \
 		bitcoind_RPC.o \
 		cJSON.o \
 		curve25519-donna.o \
@@ -30,6 +29,3 @@ libcrypto777.a: jpeg/libjpeg.a \
 		scrypt.o \
 		tweetnacl.o
 	$(AR) -r $@ $^
-
-jpeg/libjpeg.a:
-	$(MAKE) -C jpeg all

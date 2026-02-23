@@ -942,15 +942,6 @@ char *SuperNET_rpcparse(struct supernet_info *myinfo,char *retbuf,int32_t bufsiz
         *jsonflagp = 1;
         i += strlen("/api");
     } else *jsonflagp = 0;
-    if ( strncmp(&url[i],"/bitmap",strlen("/bitmap")) == 0 )
-    {
-        i += strlen("/bitmap");
-        *jsonflagp = 2;
-        if ( url[i] == '/' )
-            i++;
-        iguana_bitmap(retbuf,bufsize,&url[i]);
-        return(retbuf);
-    }
     //printf("URL.(%s)\n",url);
     if ( strcmp(url,"/favicon.ico") == 0 )
     {

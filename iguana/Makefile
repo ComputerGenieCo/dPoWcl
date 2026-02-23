@@ -8,8 +8,7 @@ all: ../agents ../agents/iguana
 
 clean:
 	$(RM) ../agents/iguana
-	$(RM) *.o
-	$(RM) *.a
+	find .. -type f \( -name '*.o' -o -name '*.a' \) -delete
 	$(MAKE) -C secp256k1 clean
 	$(MAKE) -C ../crypto777 clean
 
@@ -26,7 +25,6 @@ optimized.a: \
 		../gecko/gecko.o \
 		../datachain/datachain.o \
 		iguana_accept.o \
-		iguana_bitmap.o \
 		iguana_blocks.o \
 		iguana_chains.o \
 		iguana_exchanges.o \

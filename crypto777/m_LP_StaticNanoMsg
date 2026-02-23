@@ -3,8 +3,6 @@
 # author: fadedreamz
 
 SRCS=$(wildcard *.c)
-SRCS+=$(wildcard jpeg/*.c)
-SRCS+=$(wildcard jpeg/unix/*.c)
 
 OBJS=$(SRCS:%.c=%.o)
 

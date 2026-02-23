@@ -178,7 +178,6 @@ getfee(coin)\n\
 mpnet(onoff)\n\
 sleep(seconds=60)\n\
 listtransactions(coin, address, count=10, skip=0)\n\
-jpg(srcfile, destfile, power2=7, password, data="", required, ind=0)\n\
 version\n\
 \"}"));
     if ( strcmp(method,"version") == 0 ) {
@@ -308,10 +307,6 @@ version\n\
                 return(LP_instantdex_claim(ptr));
             }
             return(clonestr("{\"error\":\"cant find KMD\"}"));
-        }
-        else if ( strcmp(method,"jpg") == 0 )
-        {
-            return(LP_jpg(jstr(argjson,"srcfile"),jstr(argjson,"destfile"),jint(argjson,"power2"),jstr(argjson,"password"),jstr(argjson,"data"),jint(argjson,"required"),juint(argjson,"ind")));
         }
         /*else if ( strcmp(method,"sendmessage") == 0 )
         {

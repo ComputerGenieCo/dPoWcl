@@ -81,6 +81,14 @@ void OS_portable_randombytes(unsigned char *x,long xlen)
 #endif
 }
 
+double _pairaved(double valA,double valB)
+{
+    if ( valA != 0. && valB != 0. )
+        return((valA + valB) / 2.);
+    else if ( valA != 0. ) return(valA);
+    else return(valB);
+}
+
 int32_t OS_portable_truncate(char *fname,long filesize)
 {
 #ifdef _WIN32

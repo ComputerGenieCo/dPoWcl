@@ -296,7 +296,6 @@ bits256 bits256_calctxid(char *symbol,uint8_t *serialized,int32_t len);
 int32_t unhex(char c);
 void touppercase(char *str);
 uint32_t is_ipaddr(char *str);
-void iguana_bitmap(char *space,int32_t max,char *name);
 double _pairaved(double valA,double valB);
 int32_t unstringbits(char *buf,uint64_t bits);
 uint64_t stringbits(char *str);
